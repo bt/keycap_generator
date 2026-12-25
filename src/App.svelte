@@ -7,7 +7,7 @@
     readProjectFromFile,
     readPresetProject,
   } from './lib/state/persistence'
-  import { generateBatch } from './lib/generate/generation-api'
+  import { generateBatch, type ExportMode, type NozzleSize } from './lib/generate/generation-api'
   import { stlBuffersByModelId } from './lib/state/sessionAssets'
   import KeycapModelsEditor from './lib/ui/KeycapModelsEditor.svelte'
   import TemplateEditor from './lib/ui/TemplateEditor.svelte'
@@ -39,6 +39,10 @@
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
   } from '@/lib/components/ui/dropdown-menu'
   import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/lib/components/ui/tabs'
@@ -46,6 +50,9 @@
 
   let tab: 'models' | 'templates' | 'keys' = 'models'
   let presetsMenuOpen = false
+  let exportMenuOpen = false
+  let exportMode: ExportMode = 'plate'
+  let nozzleSize: NozzleSize = '0.4'
   let loadInput: HTMLInputElement
   let hasInteracted = false
   let kleImporterOpen = false
@@ -118,9 +125,11 @@
     .filter((m): m is NonNullable<typeof m> => !!m)
     .filter(m => m.source.kind === 'upload' && !$stlBuffersByModelId[m.id])
 
-  async function onGenerate() {
+  async function onGenerate(mode: ExportMode = exportMode) {
     if (missingUploadModels.length > 0 || isGenerating) return
 
+    exportMode = mode
+    exportMenuOpen = false
     isGenerating = true
     progressCurrent = 0
     progressTotal = $app.keys.length
@@ -131,6 +140,8 @@
       await generateBatch({
         state: $app,
         stlBuffersByModelId: $stlBuffersByModelId,
+        exportMode: mode,
+        nozzleSize,
         onProgress: p => {
           progressCurrent = p.current
           progressTotal = p.total
@@ -336,13 +347,70 @@
             <TabsTrigger value="keys">Keys</TabsTrigger>
           </TabsList>
 
-          <Button
-            class="ml-auto"
-            disabled={$app.keys.length === 0 || missingUploadModels.length > 0 || isGenerating}
-            onclick={onGenerate}
-          >
-            Generate
-          </Button>
+          <ButtonGroup class="ml-auto">
+            <Button
+              disabled={$app.keys.length === 0 || missingUploadModels.length > 0 || isGenerating}
+              onclick={() => onGenerate(exportMode)}
+              title={`Export for FlashForge Creator 5 Pro (${nozzleSize} mm nozzle)`}
+            >
+              {exportMode === 'plate'
+                ? `Export Plate (.3mf · ${nozzleSize}mm)`
+                : `Export Keycaps (.zip · ${nozzleSize}mm)`}
+            </Button>
+            <DropdownMenu bind:open={exportMenuOpen}>
+              <DropdownMenuTrigger>
+                {#snippet child({ props })}
+                  <Button
+                    size="icon"
+                    disabled={$app.keys.length === 0 || missingUploadModels.length > 0 || isGenerating}
+                    aria-label="Choose export format and nozzle"
+                    title="Choose FlashForge Creator 5 Pro export format and nozzle"
+                    {...props}
+                  >
+                    <ChevronDown class="size-4" />
+                  </Button>
+                {/snippet}
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" class="w-64">
+                <DropdownMenuLabel>Nozzle (Arachne · 0.12mm)</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={nozzleSize}
+                  onValueChange={(val: string) => {
+                    if (val === '0.4' || val === '0.25') nozzleSize = val
+                  }}
+                >
+                  <DropdownMenuRadioItem value="0.4">
+                    <div class="flex flex-col gap-0.5">
+                      <span class="font-medium">0.4 mm nozzle</span>
+                      <span class="text-xs text-muted-foreground">Best with Solid icons & standard legends</span>
+                    </div>
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="0.25">
+                    <div class="flex flex-col gap-0.5">
+                      <span class="font-medium">0.25 mm nozzle</span>
+                      <span class="text-xs text-muted-foreground">Fine detail for Thin / Light outline icons</span>
+                    </div>
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Export Format</DropdownMenuLabel>
+                <DropdownMenuItem onclick={() => onGenerate('plate')}>
+                  <div class="flex flex-col gap-0.5">
+                    <span class="font-medium">Combined Plate (.3mf)</span>
+                    <span class="text-xs text-muted-foreground">
+                      All keycaps arranged on 256×256 mm Creator 5 Pro plate(s)
+                    </span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuItem onclick={() => onGenerate('zip')}>
+                  <div class="flex flex-col gap-0.5">
+                    <span class="font-medium">Per-Keycap Archive (.zip)</span>
+                    <span class="text-xs text-muted-foreground"> Individual Creator 5 Pro .3mf file per keycap </span>
+                  </div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </ButtonGroup>
         </div>
 
         <TabsContent value="models">

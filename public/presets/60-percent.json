@@ -446,7 +446,7 @@
       "contentBySymbolId": {
         "sym_2u_center": {
           "kind": "icon",
-          "iconName": "backspace"
+          "iconName": "solid:delete-left"
         }
       }
     },
@@ -457,7 +457,7 @@
       "contentBySymbolId": {
         "sym_fb18f12cec7cc46a": {
           "kind": "icon",
-          "iconName": "arrows-left-right"
+          "iconName": "solid:arrows-left-right"
         }
       }
     },
@@ -623,7 +623,7 @@
       "contentBySymbolId": {
         "sym_fb18f12cec7cc46a": {
           "kind": "icon",
-          "iconName": "arrow-fat-line-up"
+          "iconName": "solid:arrow-up-from-line"
         }
       }
     },
@@ -763,7 +763,7 @@
       "contentBySymbolId": {
         "sym_2u_center": {
           "kind": "icon",
-          "iconName": "arrow-elbow-down-left"
+          "iconName": "solid:arrow-turn-down-left"
         }
       }
     },
@@ -774,7 +774,7 @@
       "contentBySymbolId": {
         "sym_225u_center": {
           "kind": "icon",
-          "iconName": "arrow-fat-up"
+          "iconName": "solid:up"
         }
       }
     },
@@ -907,7 +907,7 @@
       "contentBySymbolId": {
         "sym_275u_center": {
           "kind": "icon",
-          "iconName": "arrow-fat-up"
+          "iconName": "solid:up"
         }
       }
     },
@@ -929,7 +929,7 @@
       "contentBySymbolId": {
         "sym_fb18f12cec7cc46a": {
           "kind": "icon",
-          "iconName": "windows-logo"
+          "iconName": "brands:windows"
         }
       }
     },
@@ -968,7 +968,7 @@
       "contentBySymbolId": {
         "sym_fb18f12cec7cc46a": {
           "kind": "icon",
-          "iconName": "windows-logo"
+          "iconName": "brands:windows"
         }
       }
     },

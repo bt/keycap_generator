@@ -131,7 +131,7 @@
       "contentBySymbolId": {
         "sym_1u_single": {
           "kind": "icon",
-          "iconName": "arrows-left-right"
+          "iconName": "solid:arrows-left-right"
         }
       }
     },
@@ -332,7 +332,7 @@
       "contentBySymbolId": {
         "sym_1u_single": {
           "kind": "icon",
-          "iconName": "backspace"
+          "iconName": "solid:delete-left"
         }
       }
     },
@@ -500,7 +500,7 @@
       "contentBySymbolId": {
         "sym_1u_single": {
           "kind": "icon",
-          "iconName": "arrow-elbow-down-left"
+          "iconName": "solid:arrow-turn-down-left"
         }
       }
     },
@@ -511,7 +511,7 @@
       "contentBySymbolId": {
         "sym_1u_single": {
           "kind": "icon",
-          "iconName": "arrow-fat-up"
+          "iconName": "solid:up"
         }
       }
     },
@@ -704,7 +704,7 @@
       "contentBySymbolId": {
         "sym_1u_single": {
           "kind": "icon",
-          "iconName": "windows-logo"
+          "iconName": "brands:windows"
         }
       }
     },
@@ -715,7 +715,7 @@
       "contentBySymbolId": {
         "sym_1u_single": {
           "kind": "icon",
-          "iconName": "caret-double-down"
+          "iconName": "solid:angles-down"
         }
       }
     },
@@ -732,7 +732,7 @@
       "contentBySymbolId": {
         "sym_1u_single": {
           "kind": "icon",
-          "iconName": "caret-double-up"
+          "iconName": "solid:angles-up"
         }
       }
     },
@@ -743,7 +743,7 @@
       "contentBySymbolId": {
         "sym_1u_single": {
           "kind": "icon",
-          "iconName": "arrow-left"
+          "iconName": "solid:arrow-left"
         }
       }
     },
@@ -754,7 +754,7 @@
       "contentBySymbolId": {
         "sym_1u_single": {
           "kind": "icon",
-          "iconName": "arrow-down"
+          "iconName": "solid:arrow-down"
         }
       }
     },
@@ -765,7 +765,7 @@
       "contentBySymbolId": {
         "sym_1u_single": {
           "kind": "icon",
-          "iconName": "arrow-up"
+          "iconName": "solid:arrow-up"
         }
       }
     },
@@ -776,7 +776,7 @@
       "contentBySymbolId": {
         "sym_1u_single": {
           "kind": "icon",
-          "iconName": "arrow-right"
+          "iconName": "solid:arrow-right"
         }
       }
     }

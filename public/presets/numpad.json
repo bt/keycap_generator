@@ -277,7 +277,7 @@
       "contentBySymbolId": {
         "sym_2u_single": {
           "kind": "icon",
-          "iconName": "arrow-elbow-down-left"
+          "iconName": "solid:arrow-turn-down-left"
         }
       }
     }

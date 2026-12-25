@@ -17,6 +17,8 @@ jobs:
           bun-version: 'latest'
       - name: Install
         run: bun install
+        env:
+          FONTAWESOME_PACKAGE_TOKEN: ${{ secrets.FONTAWESOME_PACKAGE_TOKEN }}
       - name: Format check
         run: bun run format:check
       - name: Code check (svelte-check + tsc)

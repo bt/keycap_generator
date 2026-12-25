@@ -6,7 +6,7 @@ import { getFont } from './fonts'
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js'
 import { BufferGeometry, Group, MathUtils, Mesh, Matrix4 } from 'three'
 import { createIconGeometry } from './svg-geometry'
-import { loadRawIconPath, parseIconName, PHOSPHOR_ICON_VIEWBOX } from '../services/icons'
+import { loadIcon, parseIconName } from '../services/icons'
 import { getIconTransform } from '../utils/iconTransform'
 
 export type GenerationInput =
@@ -154,15 +154,16 @@ export async function buildKeycapGroup(
       } as any)
       symbolGeom.rotateY(Math.PI)
     } else {
-      const { baseName, variant } = parseIconName(content.iconName)
-      const iconPath = await loadRawIconPath(baseName, variant)
-      if (!iconPath) continue
+      const { baseName, style } = parseIconName(content.iconName)
+      const icon = await loadIcon(baseName, style)
+      if (!icon) continue
 
       symbolGeom = await createIconGeometry(
-        iconPath,
+        icon.path,
         sym.fontSizeMm,
         model.extrusionDepthMm,
-        PHOSPHOR_ICON_VIEWBOX,
+        icon.width,
+        icon.height,
         getIconTransform(content)
       )
     }

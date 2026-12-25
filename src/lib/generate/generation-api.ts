@@ -1,6 +1,10 @@
 import type { AppState } from '../state/types'
 import type { GenerationInput } from './keycap-builder'
-import type { GeneratePayload, WorkerResponse } from './generation-worker'
+import type { ExportMode, GeneratePayload, WorkerResponse } from './generation-worker'
+import { getTransferablesForKeycapModels, type NozzleSize, type SerializableKeycapModel } from './export-3mf'
+
+export type { ExportMode } from './generation-worker'
+export type { NozzleSize } from './export-3mf'
 
 function createWorker(name?: string): Worker {
   return new Worker(new URL('./generation-worker.ts', import.meta.url), {
@@ -12,12 +16,14 @@ function createWorker(name?: string): Worker {
 export interface BatchOptions {
   state: AppState
   stlBuffersByModelId: Record<string, ArrayBuffer | null>
+  exportMode?: ExportMode
+  nozzleSize?: NozzleSize
   onProgress?: (progress: { current: number; total: number; keyId: string }) => void
   signal?: AbortSignal
 }
 
 export function generateBatch(options: BatchOptions): Promise<void> {
-  const { state, stlBuffersByModelId, onProgress, signal } = options
+  const { state, stlBuffersByModelId, exportMode = 'plate', nozzleSize = '0.4', onProgress, signal } = options
 
   return new Promise((resolve, reject) => {
     const workers: Worker[] = []
@@ -77,6 +83,7 @@ export function generateBatch(options: BatchOptions): Promise<void> {
     }
 
     const files: Record<string, Uint8Array> = {}
+    const models: SerializableKeycapModel[] = []
     let completed = 0
     let finishedWorkers = 0
 
@@ -84,38 +91,73 @@ export function generateBatch(options: BatchOptions): Promise<void> {
       if (cancelled) return
       if (finishedWorkers !== workerCount) return
 
-      // All workers done - zip the files
-      zipWorker = createWorker('zip')
+      if (exportMode === 'zip') {
+        // All workers done - zip the individual .3mf files
+        zipWorker = createWorker('zip')
 
-      zipWorker.onmessage = (e: MessageEvent<WorkerResponse>) => {
-        const { type, payload } = e.data
+        zipWorker.onmessage = (e: MessageEvent<WorkerResponse>) => {
+          const { type, payload } = e.data
 
-        if (type === 'zip-complete') {
-          if (!cancelled) {
-            const { zipData } = payload
-            downloadBytes(zipData, 'keycaps.zip', 'application/zip')
-            terminateAll()
-            resolve()
-          }
-        } else if (type === 'error') {
-          if (!cancelled) {
-            terminateAll()
-            reject(new Error(payload.message))
+          if (type === 'zip-complete') {
+            if (!cancelled) {
+              const { zipData } = payload
+              downloadBytes(zipData, 'keycaps.zip', 'application/zip')
+              terminateAll()
+              resolve()
+            }
+          } else if (type === 'error') {
+            if (!cancelled) {
+              terminateAll()
+              reject(new Error(payload.message))
+            }
           }
         }
-      }
 
-      zipWorker.onerror = err => {
-        if (!cancelled) {
-          const errorEvent = err as ErrorEvent
-          const errorMsg = errorEvent.message || 'Zip worker failed'
-          terminateAll()
-          reject(new Error(`Zip worker failed: ${errorMsg}`))
+        zipWorker.onerror = err => {
+          if (!cancelled) {
+            const errorEvent = err as ErrorEvent
+            const errorMsg = errorEvent.message || 'Zip worker failed'
+            terminateAll()
+            reject(new Error(`Zip worker failed: ${errorMsg}`))
+          }
         }
-      }
 
-      const transfers = Object.values(files).map(u => u.buffer)
-      zipWorker.postMessage({ type: 'zip', payload: { files } }, transfers)
+        const transfers = Object.values(files).map(u => u.buffer)
+        zipWorker.postMessage({ type: 'zip', payload: { files } }, transfers)
+      } else {
+        // All workers done - pack all keycaps onto 256x256 mm Creator 5 Pro plate(s)
+        zipWorker = createWorker('pack-plate')
+
+        zipWorker.onmessage = (e: MessageEvent<WorkerResponse>) => {
+          const { type, payload } = e.data
+
+          if (type === 'plate-complete') {
+            if (!cancelled) {
+              const { plateData } = payload
+              downloadBytes(plateData, 'keycaps.3mf', 'application/vnd.ms-package.3dmanufacturing-3dmodel+xml')
+              terminateAll()
+              resolve()
+            }
+          } else if (type === 'error') {
+            if (!cancelled) {
+              terminateAll()
+              reject(new Error(payload.message))
+            }
+          }
+        }
+
+        zipWorker.onerror = err => {
+          if (!cancelled) {
+            const errorEvent = err as ErrorEvent
+            const errorMsg = errorEvent.message || 'Plate packaging worker failed'
+            terminateAll()
+            reject(new Error(`Plate packaging worker failed: ${errorMsg}`))
+          }
+        }
+
+        const transfers = getTransferablesForKeycapModels(models)
+        zipWorker.postMessage({ type: 'pack-plate', payload: { models, nozzleSize } }, transfers)
+      }
     }
 
     // Distribute keys across workers
@@ -151,6 +193,12 @@ export function generateBatch(options: BatchOptions): Promise<void> {
             finishedWorkers++
             maybeFinish()
           }
+        } else if (type === 'batch-models-complete') {
+          if (!cancelled) {
+            models.push(...payload.models)
+            finishedWorkers++
+            maybeFinish()
+          }
         } else if (type === 'error') {
           if (!cancelled) {
             cancelled = true
@@ -174,6 +222,8 @@ export function generateBatch(options: BatchOptions): Promise<void> {
 
       const generatePayload: GeneratePayload = {
         output: 'batch',
+        exportMode,
+        nozzleSize,
         state,
         stlBuffersByModelId,
         items: chunks[workerIndex].map(keyId => ({ kind: 'keyId', keyId })),

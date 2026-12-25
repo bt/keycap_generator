@@ -6,8 +6,8 @@ import { iconFlipScale, IDENTITY_ICON_TRANSFORM } from '../utils/iconTransform'
 
 const svgLoader = new SVGLoader()
 
-function svgPathToShapes(pathData: string, viewBox: number): Shape[] {
-  const svgString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewBox} ${viewBox}">
+function svgPathToShapes(pathData: string, viewBoxWidth: number, viewBoxHeight: number): Shape[] {
+  const svgString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewBoxWidth} ${viewBoxHeight}">
     <path d="${pathData}" />
   </svg>`
 
@@ -100,10 +100,11 @@ export async function createIconGeometry(
   pathData: string,
   sizeMm: number,
   extrusionDepth: number,
-  viewBox: number,
+  viewBoxWidth: number,
+  viewBoxHeight: number,
   transform: IconTransform = IDENTITY_ICON_TRANSFORM
 ): Promise<BufferGeometry> {
-  const shapes = svgPathToShapes(pathData, viewBox)
+  const shapes = svgPathToShapes(pathData, viewBoxWidth, viewBoxHeight)
 
   if (shapes.length === 0) {
     return new BufferGeometry()
@@ -115,7 +116,7 @@ export async function createIconGeometry(
   }
 
   const geometry = await extrudePolygonsToGeometry(polygons, extrusionDepth)
-  const scale = sizeMm / viewBox
+  const scale = sizeMm / Math.max(viewBoxWidth, viewBoxHeight)
   geometry.applyMatrix4(new Matrix4().makeScale(-scale, -scale, 1))
 
   const flip = iconFlipScale(transform)

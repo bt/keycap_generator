@@ -1,14 +1,6 @@
 <script lang="ts">
   import type { IconRotationDeg, IconTransform, SymbolContent } from '../state/types'
-  import {
-    getIcon,
-    loadIcon,
-    PHOSPHOR_ICON_VIEWBOX,
-    parseIconName,
-    buildIconName,
-    type IconInfo,
-    type IconVariant,
-  } from '../services/icons'
+  import { getIcon, loadIcon, parseIconName, buildIconName, type IconInfo, type IconStyle } from '../services/icons'
   import { getIconTransform, iconFlipScale, ICON_ROTATIONS, IDENTITY_ICON_TRANSFORM } from '../utils/iconTransform'
   import { InputGroup, InputGroupInput, InputGroupAddon } from '@/lib/components/ui/input-group'
   import { Switch } from '@/lib/components/ui/switch'
@@ -33,15 +25,17 @@
   let iconTransform: IconTransform = getIconTransform(content)
 
   $: previewFlip = iconFlipScale(iconTransform)
-  $: previewCenter = PHOSPHOR_ICON_VIEWBOX / 2
+  $: previewCenterX = selectedIcon ? selectedIcon.width / 2 : 0
+  $: previewCenterY = selectedIcon ? selectedIcon.height / 2 : 0
 
-  // Load icon info when icon name changes (parse variant from stored name)
+  // Load icon info when icon name changes (parse style from stored name)
   $: if (iconName) {
-    const { baseName, variant } = parseIconName(iconName)
-    selectedIcon = getIcon(baseName, variant)
+    const requestedName = iconName
+    const { baseName, style } = parseIconName(requestedName)
+    selectedIcon = getIcon(baseName, style)
     if (!selectedIcon) {
-      loadIcon(baseName, variant).then(icon => {
-        if (icon) selectedIcon = icon
+      loadIcon(baseName, style).then(icon => {
+        if (icon && iconName === requestedName) selectedIcon = icon
       })
     }
   } else {
@@ -117,8 +111,8 @@
     onContentChange(value.trim() ? { kind: 'text', value } : null)
   }
 
-  function handleIconSelect(name: string, variant: IconVariant) {
-    const fullName = buildIconName(name, variant)
+  function handleIconSelect(name: string, style: IconStyle) {
+    const fullName = buildIconName(name, style)
     iconName = fullName
     popoverOpen = false
     emitIconContent()
@@ -156,13 +150,14 @@
             {#if selectedIcon}
               <InputGroupAddon align="inline-start">
                 <svg
-                  viewBox="0 0 {PHOSPHOR_ICON_VIEWBOX} {PHOSPHOR_ICON_VIEWBOX}"
+                  viewBox="0 0 {selectedIcon.width} {selectedIcon.height}"
+                  preserveAspectRatio="xMidYMid meet"
                   class="size-4"
                   fill="currentColor"
                   aria-hidden="true"
                 >
                   <g
-                    transform="translate({previewCenter} {previewCenter}) rotate({iconTransform.rotationDeg}) scale({previewFlip.x} {previewFlip.y}) translate({-previewCenter} {-previewCenter})"
+                    transform="translate({previewCenterX} {previewCenterY}) rotate({iconTransform.rotationDeg}) scale({previewFlip.x} {previewFlip.y}) translate({-previewCenterX} {-previewCenterY})"
                   >
                     <path d={selectedIcon.path} />
                   </g>

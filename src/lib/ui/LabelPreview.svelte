@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { SymbolContent, Template } from '../state/types'
   import { getTextPath } from '../generate/fonts'
-  import { loadRawIconPath, parseIconName, PHOSPHOR_ICON_VIEWBOX } from '../services/icons'
+  import { loadIcon, parseIconName } from '../services/icons'
   import { getIconTransform, iconFlipScale } from '../utils/iconTransform'
 
   export let template: Template | null
@@ -29,21 +29,21 @@
     ? Promise.all(
         template.symbols.map(async sym => {
           const content = getContent(sym.id)
-          if (!content) return { symbol: sym, content: null, textPathData: null, iconPath: null }
+          if (!content) return { symbol: sym, content: null, textPathData: null, icon: null }
 
           try {
             if (content.kind === 'text') {
               const textPathData = await getTextPath(content.value, sym.fontName, sym.fontSizeMm)
-              return { symbol: sym, content, textPathData, iconPath: null }
+              return { symbol: sym, content, textPathData, icon: null }
             } else {
-              // Icon content - get raw path (unscaled), parse variant from stored name
-              const { baseName, variant } = parseIconName(content.iconName)
-              const iconPath = await loadRawIconPath(baseName, variant)
-              return { symbol: sym, content, textPathData: null, iconPath }
+              // Icon content - load Font Awesome icon definition (path + viewBox dimensions)
+              const { baseName, style } = parseIconName(content.iconName)
+              const icon = await loadIcon(baseName, style)
+              return { symbol: sym, content, textPathData: null, icon }
             }
           } catch (error) {
             console.error('Failed to load symbol path:', error)
-            return { symbol: sym, content, textPathData: null, iconPath: null }
+            return { symbol: sym, content, textPathData: null, icon: null }
           }
         })
       )
@@ -84,7 +84,7 @@
         {/if}
       {/each}
     {:then data}
-      {#each data as { symbol: sym, content, textPathData, iconPath }}
+      {#each data as { symbol: sym, content, textPathData, icon }}
         {#if content}
           {@const x = centerX + sym.x}
           {@const y = centerY - sym.y}
@@ -100,17 +100,18 @@
                 transform={`translate(${centerOffsetX}, ${centerOffsetY})`}
               />
             </g>
-          {:else if content.kind === 'icon' && iconPath}
-            <!-- Icon content - render raw path with SVG scaling -->
-            {@const scale = sym.fontSizeMm / PHOSPHOR_ICON_VIEWBOX}
-            {@const halfSize = sym.fontSizeMm / 2}
+          {:else if content.kind === 'icon' && icon}
+            <!-- Icon content - render raw path with variable viewBox scaling -->
+            {@const scale = sym.fontSizeMm / Math.max(icon.width, icon.height)}
+            {@const halfW = (icon.width * scale) / 2}
+            {@const halfH = (icon.height * scale) / 2}
             {@const iconTransform = getIconTransform(content)}
             {@const flip = iconFlipScale(iconTransform)}
             <g transform={`translate(${x} ${y}) rotate(${sym.rotationDeg})`}>
               <g transform={`rotate(${iconTransform.rotationDeg}) scale(${flip.x} ${flip.y})`}>
                 <!-- Scale and center the icon: translate to center, then scale from viewBox to fontSizeMm -->
-                <g transform={`translate(${-halfSize} ${-halfSize}) scale(${scale})`}>
-                  <path d={iconPath} fill={sym.color} />
+                <g transform={`translate(${-halfW} ${-halfH}) scale(${scale})`}>
+                  <path d={icon.path} fill={sym.color} />
                 </g>
               </g>
             </g>
